@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>名古屋自由行 8/6-8/11</title>
+<title>NAGOYA</title>
 <style>
   :root{
     --indigo:#1c3a5e;
@@ -37,7 +37,8 @@
   header.app .sub{font-size:12px;opacity:.75;margin-top:3px;}
 
   /* Day pills */
-  .daynav{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .daynav{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+    position:sticky;z-index:18;background:var(--cream);box-shadow:0 4px 6px -4px rgba(0,0,0,.08);}
   .daynav::-webkit-scrollbar{display:none;}
   .daynav button{
     flex:0 0 auto;border:none;padding:8px 14px;border-radius:999px;
@@ -60,6 +61,11 @@
   .day-title .badge{
     background:var(--gold);color:#fff;font-size:11px;padding:2px 9px;border-radius:999px;font-weight:700;
   }
+  .day-title .day-date{font-weight:800;}
+  .day-title .day-keyword{
+    font-size:12.5px;font-weight:700;color:var(--red);background:#fdeceb;
+    padding:2px 9px;border-radius:999px;margin-left:2px;
+  }
 
   .timeline{position:relative;padding-left:20px;}
   .timeline::before{
@@ -79,7 +85,7 @@
   .event-time{font-size:12.5px;font-weight:700;color:var(--red);white-space:nowrap;font-variant-numeric:tabular-nums;}
   .event-dur{font-size:11px;color:var(--sub);margin-left:6px;font-weight:500;}
   .event-tag{font-size:10.5px;background:var(--indigo);color:#fff;padding:1px 8px;border-radius:999px;font-weight:700;}
-  .event-title{font-size:15px;font-weight:700;margin-top:4px;line-height:1.4;}
+  .event-title{font-size:15px;font-weight:700;margin-top:4px;line-height:1.55;white-space:pre-line;}
   .event-title a{text-decoration:none;color:var(--indigo-deep);border-bottom:1.5px dotted var(--gold);}
   .event-note{font-size:13px;color:#3c3c3c;white-space:pre-line;margin-top:6px;line-height:1.55;}
   .event-note a{color:var(--red);text-decoration:none;border-bottom:1px solid var(--red-soft);}
@@ -156,8 +162,8 @@
 <body>
 
 <header class="app">
-  <h1>🇯🇵 名古屋自由行</h1>
-  <div class="sub">8/6（四）— 8/11（二）・恐龍・樂高・犬山・熱田神宮</div>
+  <h1>NAGOYA</h1>
+  <div class="sub">8/6 (四) - 8/11 (二)</div>
 </header>
 
 <div class="daynav" id="daynav"></div>
@@ -213,7 +219,9 @@ function renderItinerary(){
   let html = "";
   DATA.itinerary.days.forEach((day, i)=>{
     html += `<div class="day-block" id="day-${i}">`;
-    html += `<div class="day-title"><span class="badge">DAY ${i+1}</span> ${esc(day.date)}</div>`;
+    const keywordOverrides = {0: '抵達+名古屋車站', 5: '四間道+返家'};
+    const keyword = keywordOverrides[i] !== undefined ? keywordOverrides[i] : (day.events.find(e=>e.tag) || {}).tag;
+    html += `<div class="day-title"><span class="badge">DAY ${i+1}</span> <span class="day-date">${esc(day.date)}</span>${keyword ? ` <span class="day-keyword">${esc(keyword)}</span>` : ''}</div>`;
     html += `<div class="timeline">`;
     day.events.forEach(ev=>{
       html += `<div class="event"><div class="event-card">`;
@@ -455,7 +463,14 @@ document.querySelectorAll('nav.tabbar button').forEach(btn=>{
 });
 
 /* ---------- Init ---------- */
+function pinDaynav(){
+  const h = document.querySelector('header.app').offsetHeight;
+  document.getElementById('daynav').style.top = h + 'px';
+}
+window.addEventListener('resize', pinDaynav);
+
 renderItinerary();
+pinDaynav();
 renderMenu();
 renderMap();
 renderPrep(); // instant paint from local cache (works offline)
