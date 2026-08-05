@@ -412,20 +412,20 @@ document.getElementById('fsimg').onclick = (e)=>{ if(e.target.id==='fsimg') e.cu
 /* ---------- Weather ---------- */
 function renderWeather(){
   const root = document.getElementById('weather-root');
-  const url = 'https://www.accuweather.com/zh/jp/sannomaru/2369295/daily-weather-forecast/2369295';
+  const url = 'https://tenki.jp/forecast/5/26/5110/23100/1hour.html';
   root.innerHTML = `
     <div class="map-card" style="padding:8px;">
-      <h3 style="margin:6px 8px 10px;">名古屋一週天氣預報</h3>
+      <h3 style="margin:6px 8px 10px;">名古屋逐時天氣預報</h3>
       <div id="weather-frame-wrap" style="position:relative;width:100%;height:70vh;min-height:480px;border-radius:10px;overflow:hidden;background:#f2ede0;">
         <div id="weather-loading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--sub);">載入中…</div>
         <iframe id="weather-iframe" src="${url}" style="width:100%;height:100%;border:0;position:relative;z-index:1;"
           onload="document.getElementById('weather-loading').style.display='none'"></iframe>
       </div>
       <div id="weather-fallback" style="display:none;padding:16px 8px 6px;text-align:center;">
-        <div style="font-size:12.5px;color:var(--sub);margin-bottom:10px;">AccuWeather 網站不允許嵌入顯示，請點下方按鈕直接開啟</div>
-        <a href="${url}" target="_blank" rel="noopener" class="link-chip" style="font-size:14px;padding:10px 20px;">開啟一週天氣預報</a>
+        <div style="font-size:12.5px;color:var(--sub);margin-bottom:10px;">tenki.jp 網站不允許嵌入顯示，請點下方按鈕直接開啟</div>
+        <a href="${url}" target="_blank" rel="noopener" class="link-chip" style="font-size:14px;padding:10px 20px;">開啟天氣預報</a>
       </div>
-      <div class="map-hint">資料來源：AccuWeather</div>
+      <div class="map-hint">資料來源：tenki.jp（日本氣象協會）</div>
     </div>
     <div class="map-card">
       <h3 style="margin-bottom:8px;">出發前提醒</h3>
@@ -435,7 +435,7 @@ function renderWeather(){
       </div>
     </div>
   `;
-  // If AccuWeather blocks framing, the iframe will silently stay blank
+  // If tenki.jp blocks framing, the iframe will silently stay blank
   // (no onload/onerror fires reliably for X-Frame-Options blocks), so
   // fall back to the link-out button after a short grace period if the
   // "loading" placeholder never got hidden by a successful onload.
