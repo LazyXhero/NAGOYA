@@ -410,42 +410,87 @@ document.getElementById('fsclose').onclick = ()=>document.getElementById('fsimg'
 document.getElementById('fsimg').onclick = (e)=>{ if(e.target.id==='fsimg') e.currentTarget.classList.remove('show'); };
 
 /* ---------- Weather ---------- */
+const WMO_ICON = {
+  0:['☀️','晴朗'], 1:['🌤️','晴時多雲'], 2:['⛅','多雲時晴'], 3:['☁️','陰天'],
+  45:['🌫️','起霧'], 48:['🌫️','霧凇'],
+  51:['🌦️','毛毛雨'], 53:['🌦️','毛毛雨'], 55:['🌧️','毛毛雨'],
+  61:['🌧️','小雨'], 63:['🌧️','中雨'], 65:['🌧️','大雨'],
+  71:['🌨️','小雪'], 73:['🌨️','中雪'], 75:['❄️','大雪'],
+  80:['🌦️','陣雨'], 81:['🌧️','陣雨'], 82:['⛈️','強陣雨'],
+  95:['⛈️','雷雨'], 96:['⛈️','雷雨挾冰雹'], 99:['⛈️','強雷雨挾冰雹'],
+};
+function wmoIcon(code){ return WMO_ICON[code] || ['🌡️','—']; }
+
 function renderWeather(){
   const root = document.getElementById('weather-root');
-  const url = 'https://tenki.jp/forecast/5/26/5110/23100/1hour.html';
   root.innerHTML = `
-    <div class="map-card" style="padding:8px;">
-      <h3 style="margin:6px 8px 10px;">名古屋逐時天氣預報</h3>
-      <div id="weather-frame-wrap" style="position:relative;width:100%;height:70vh;min-height:480px;border-radius:10px;overflow:hidden;background:#f2ede0;">
-        <div id="weather-loading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--sub);">載入中…</div>
-        <iframe id="weather-iframe" src="${url}" style="width:100%;height:100%;border:0;position:relative;z-index:1;"
-          onload="document.getElementById('weather-loading').style.display='none'"></iframe>
-      </div>
-      <div id="weather-fallback" style="display:none;padding:16px 8px 6px;text-align:center;">
-        <div style="font-size:12.5px;color:var(--sub);margin-bottom:10px;">tenki.jp 網站不允許嵌入顯示，請點下方按鈕直接開啟</div>
-        <a href="${url}" target="_blank" rel="noopener" class="link-chip" style="font-size:14px;padding:10px 20px;">開啟天氣預報</a>
-      </div>
-      <div class="map-hint">資料來源：tenki.jp（日本氣象協會）</div>
-    </div>
-    <div class="map-card">
-      <h3 style="margin-bottom:8px;">出發前提醒</h3>
-      <div style="font-size:13px;color:#3c3c3c;line-height:1.7;">
-        8 月的名古屋高溫悶熱，建議每天出發前再看一次最新預報，留意午後雷陣雨機率，
-        並依降雨機率決定要不要帶傘或輕便雨衣。
-      </div>
+    <div class="map-card" style="text-align:center;padding:30px 16px;">
+      <div style="font-size:13px;color:var(--sub);">載入天氣資料中…</div>
     </div>
   `;
-  // If tenki.jp blocks framing, the iframe will silently stay blank
-  // (no onload/onerror fires reliably for X-Frame-Options blocks), so
-  // fall back to the link-out button after a short grace period if the
-  // "loading" placeholder never got hidden by a successful onload.
-  setTimeout(()=>{
-    const loading = document.getElementById('weather-loading');
-    if(loading && loading.style.display !== 'none'){
-      document.getElementById('weather-frame-wrap').style.display = 'none';
-      document.getElementById('weather-fallback').style.display = 'block';
-    }
-  }, 5000);
+
+  const apiUrl = 'https://api.open-meteo.com/v1/forecast?latitude=35.1815&longitude=136.9066'
+    + '&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+    + '&timezone=Asia%2FTokyo&forecast_days=10';
+
+  fetch(apiUrl)
+    .then(res => res.json())
+    .then(data => {
+      const d = data.daily;
+      const cardsHtml = d.time.map((dateStr, i)=>{
+        const [y,m,day] = dateStr.split('-');
+        const [icon, label] = wmoIcon(d.weathercode[i]);
+        const max = Math.round(d.temperature_2m_max[i]);
+        const min = Math.round(d.temperature_2m_min[i]);
+        const rain = d.precipitation_probability_max[i];
+        const isTrip = (Number(m)===8 && Number(day)>=6 && Number(day)<=11);
+        return `
+          <div style="flex:0 0 auto;width:92px;background:${isTrip ? 'var(--card)' : '#f2ede0'};
+            border:1.5px solid ${isTrip ? 'var(--gold)' : 'var(--line)'};border-radius:12px;
+            padding:12px 6px;text-align:center;">
+            <div style="font-size:11px;font-weight:700;color:var(--sub);">${Number(m)}/${Number(day)}</div>
+            <div style="font-size:30px;margin:6px 0;">${icon}</div>
+            <div style="font-size:11px;color:var(--sub);margin-bottom:4px;">${label}</div>
+            <div style="font-size:13px;font-weight:700;color:var(--red);">${max}°</div>
+            <div style="font-size:12px;color:var(--sub);">${min}°</div>
+            <div style="font-size:10.5px;color:#3d6b5c;margin-top:4px;">💧${rain}%</div>
+          </div>
+        `;
+      }).join('');
+
+      root.innerHTML = `
+        <div class="map-card">
+          <h3 style="margin-bottom:12px;">名古屋十日天氣預報</h3>
+          <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;">
+            ${cardsHtml}
+          </div>
+          <div class="map-hint">金色框起來的是行程日期（8/6-8/11）・資料來源：Open-Meteo</div>
+        </div>
+        <div class="map-card">
+          <h3 style="margin-bottom:8px;">想看更詳細的逐時預報？</h3>
+          <div style="font-size:13px;color:#3c3c3c;line-height:1.7;margin-bottom:10px;">
+            tenki.jp 這類日本氣象網站的頁面不允許嵌入其他網站顯示，只能點出去看：
+          </div>
+          <a href="https://tenki.jp/forecast/5/26/5110/23100/1hour.html" target="_blank" rel="noopener"
+            class="link-chip" style="font-size:13px;">開啟 tenki.jp 逐時預報</a>
+        </div>
+        <div class="map-card">
+          <h3 style="margin-bottom:8px;">出發前提醒</h3>
+          <div style="font-size:13px;color:#3c3c3c;line-height:1.7;">
+            8 月的名古屋高溫悶熱，建議每天出發前再看一次最新預報，留意午後雷陣雨機率，
+            並依降雨機率決定要不要帶傘或輕便雨衣。
+          </div>
+        </div>
+      `;
+    })
+    .catch(()=>{
+      root.innerHTML = `
+        <div class="map-card" style="text-align:center;padding:26px 16px;">
+          <div style="font-size:13px;color:var(--sub);margin-bottom:12px;">天氣資料載入失敗，請檢查網路連線後重新整理</div>
+          <a href="https://tenki.jp/forecast/5/26/5110/23100/1hour.html" target="_blank" rel="noopener" class="link-chip">開啟 tenki.jp 天氣預報</a>
+        </div>
+      `;
+    });
 }
 
 /* ---------- Prep (checklist synced with Google Sheet via Apps Script) ---------- */
